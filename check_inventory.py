@@ -83,21 +83,28 @@ def main() -> int:
         print(f"Missing env vars: {', '.join(missing)}")
         return 1
 
-    print(f"Fetching inventory (WH_CD={WH_CD or 'all'})...")
-    items = get_inventory_items(COM_CODE, USER_ID, API_CERT_KEY, wh_cd=WH_CD)
-    print(f"Total items: {len(items)}")
+    use_test = os.getenv("ECOUNT_USE_TEST_SERVER", "true")
+    print(f"Ecount server: {'test (sboapi)' if use_test.lower() == 'true' else 'production (oapi)'}")
 
-    low_stock = find_low_stock(items, THRESHOLD)
-    print(f"Low stock (< {THRESHOLD}): {len(low_stock)}")
+    try:
+        print(f"Fetching inventory (WH_CD={WH_CD or 'all'})...")
+        items = get_inventory_items(COM_CODE, USER_ID, API_CERT_KEY, wh_cd=WH_CD)
+        print(f"Total items: {len(items)}")
 
-    if not low_stock:
-        print("No low stock items. Slack alert skipped.")
+        low_stock = find_low_stock(items, THRESHOLD)
+        print(f"Low stock (< {THRESHOLD}): {len(low_stock)}")
+
+        if not low_stock:
+            print("No low stock items. Slack alert skipped.")
+            return 0
+
+        payload = build_slack_message(low_stock, THRESHOLD, WH_CD)
+        send_slack_alert(payload)
+        print(f"Slack alert sent for {len(low_stock)} items.")
         return 0
-
-    payload = build_slack_message(low_stock, THRESHOLD, WH_CD)
-    send_slack_alert(payload)
-    print(f"Slack alert sent for {len(low_stock)} items.")
-    return 0
+    except Exception as exc:
+        print(f"ERROR: {exc}")
+        return 1
 
 
 if __name__ == "__main__":

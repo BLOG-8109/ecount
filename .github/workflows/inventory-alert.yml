@@ -12,9 +12,9 @@ jobs:
   check-inventory:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -28,6 +28,6 @@ jobs:
           ECOUNT_API_KEY: ${{ secrets.ECOUNT_API_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           ECOUNT_WH_CD: ${{ secrets.ECOUNT_WH_CD }}
-          ECOUNT_USE_TEST_SERVER: ${{ secrets.ECOUNT_USE_TEST_SERVER }}
+          ECOUNT_USE_TEST_SERVER: ${{ secrets.ECOUNT_USE_TEST_SERVER || 'true' }}
           LOW_STOCK_THRESHOLD: ${{ secrets.LOW_STOCK_THRESHOLD }}
         run: python check_inventory.py

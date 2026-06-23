@@ -8,7 +8,8 @@ HEADERS = {"Content-Type": "application/json"}
 
 
 def _base_domain() -> str:
-    use_test = os.getenv("ECOUNT_USE_TEST_SERVER", "false").lower() == "true"
+    # 테스트 인증키는 sboapi 전용. Secret 미설정 시 테스트 서버 사용.
+    use_test = os.getenv("ECOUNT_USE_TEST_SERVER", "true").lower() == "true"
     return "sboapi" if use_test else "oapi"
 
 
@@ -41,13 +42,28 @@ def login(com_code: str, user_id: str, api_cert_key: str, zone: str) -> str:
         raise RuntimeError(f"Login failed: {data}")
 
     data_block = data.get("Data", {})
-    if isinstance(data_block, dict) and "Datas" in data_block:
-        session_id = data_block["Datas"].get("SESSION_ID")
+    login_code = str(data_block.get("Code", ""))
+    if login_code and login_code not in ("00", "0"):
+        message = data_block.get("Message") or data
+        raise RuntimeError(
+            f"Login rejected (Code={login_code}): {message}. "
+            "테스트 인증키면 ECOUNT_USE_TEST_SERVER=true 로 설정하세요."
+        )
+
+    datas = data_block.get("Datas") if isinstance(data_block, dict) else None
+    if isinstance(datas, dict):
+        session_id = datas.get("SESSION_ID")
     else:
+        session_id = None
+
+    if not session_id and isinstance(data_block, dict):
         session_id = data_block.get("SESSION_ID") or data_block.get("SessionId")
 
     if not session_id:
-        raise RuntimeError("Login succeeded but SESSION_ID was not found")
+        raise RuntimeError(
+            f"SESSION_ID not found in login response: {data_block}. "
+            "테스트 인증키면 ECOUNT_USE_TEST_SERVER=true 로 설정하세요."
+        )
 
     return session_id
 
