@@ -1,0 +1,33 @@
+name: Inventory Low Stock Alert
+
+on:
+  schedule:
+    # 매시 정각 (UTC). KST 기준 매시 9분 = UTC 매시 0분
+    - cron: "0 * * * *"
+    # 30분마다 실행하려면 아래 줄의 주석을 해제하고 위 cron은 비활성화하세요
+    # - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check inventory and notify Slack
+        env:
+          ECOUNT_COM_CODE: ${{ secrets.ECOUNT_COM_CODE }}
+          ECOUNT_USER_ID: ${{ secrets.ECOUNT_USER_ID }}
+          ECOUNT_API_KEY: ${{ secrets.ECOUNT_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          ECOUNT_WH_CD: ${{ secrets.ECOUNT_WH_CD }}
+          ECOUNT_USE_TEST_SERVER: ${{ secrets.ECOUNT_USE_TEST_SERVER }}
+          LOW_STOCK_THRESHOLD: ${{ secrets.LOW_STOCK_THRESHOLD }}
+        run: python check_inventory.py
